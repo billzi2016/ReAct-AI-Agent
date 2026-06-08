@@ -10,7 +10,7 @@ import tempfile
 import docker
 from docker.errors import DockerException
 
-from .models import ExecutionResult
+from src.sandbox.models import ExecutionResult
 
 # 沙盒使用的 Docker 镜像（由 Dockerfile.sandbox 构建）
 SANDBOX_IMAGE = "react-agent-sandbox:latest"

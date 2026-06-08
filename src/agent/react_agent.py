@@ -5,14 +5,14 @@ Phase 2：Thought → write_code → 沙盒执行 → Observation → 循环
 
 from dataclasses import dataclass
 
-from ..parsers.models import Problem
-from ..providers.base import BaseLLMProvider
-from ..sandbox.executor import SandboxExecutor
-from ..sandbox.models import ExecutionResult
-from ..logger.session_logger import SessionLogger
-from ..config import ProviderConfig, AgentConfig
-from ..templates.prompts import REACT_SYSTEM, REACT_INITIAL_USER, REACT_OBSERVATION_USER
-from .output_parser import ReActOutputParser
+from src.parsers.models import Problem
+from src.providers.base import BaseLLMProvider
+from src.sandbox.executor import SandboxExecutor
+from src.sandbox.models import ExecutionResult
+from src.logger.session_logger import SessionLogger
+from src.config import ProviderConfig, AgentConfig
+from src.templates.prompts import REACT_SYSTEM, REACT_INITIAL_USER, REACT_OBSERVATION_USER
+from src.agent.output_parser import ReActOutputParser
 
 
 @dataclass

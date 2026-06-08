@@ -7,9 +7,9 @@ Ollama 支持 OpenAI 兼容接口，只需设置不同的 base_url
 import time
 from langchain_openai import ChatOpenAI
 
-from .base import BaseLLMProvider, LLMResponse
-from .openai_provider import _to_langchain_messages
-from ..config import ProviderConfig
+from src.providers.base import BaseLLMProvider, LLMResponse
+from src.providers.openai_provider import _to_langchain_messages
+from src.config import ProviderConfig
 
 # Ollama 的 OpenAI 兼容接口默认地址
 OLLAMA_DEFAULT_BASE_URL = "http://localhost:11434/v1"

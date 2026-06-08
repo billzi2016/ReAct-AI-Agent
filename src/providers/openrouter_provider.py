@@ -7,9 +7,9 @@ OpenRouter 完全兼容 OpenAI 接口，只需替换 base_url 和 api_key
 import time
 from langchain_openai import ChatOpenAI
 
-from .base import BaseLLMProvider, LLMResponse
-from .openai_provider import _to_langchain_messages
-from ..config import ProviderConfig
+from src.providers.base import BaseLLMProvider, LLMResponse
+from src.providers.openai_provider import _to_langchain_messages
+from src.config import ProviderConfig
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 

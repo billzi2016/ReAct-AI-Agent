@@ -6,7 +6,7 @@ Codeforces 题目解析器
 import json
 import os
 import random
-from .models import Problem, Example
+from src.parsers.models import Problem, Example
 
 
 _PROBLEMS_FILE = os.path.join(

@@ -8,8 +8,8 @@ import time
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 
-from .base import BaseLLMProvider, LLMResponse
-from ..config import ProviderConfig
+from src.providers.base import BaseLLMProvider, LLMResponse
+from src.config import ProviderConfig
 
 
 class OpenAIProvider(BaseLLMProvider):

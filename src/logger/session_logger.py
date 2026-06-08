@@ -9,10 +9,10 @@ import os
 import uuid
 from datetime import datetime, timezone
 
-from ..parsers.models import Problem
-from ..providers.base import LLMResponse
-from ..sandbox.models import ExecutionResult
-from ..config import ProviderConfig
+from src.parsers.models import Problem
+from src.providers.base import LLMResponse
+from src.sandbox.models import ExecutionResult
+from src.config import ProviderConfig
 
 
 class SessionLogger:

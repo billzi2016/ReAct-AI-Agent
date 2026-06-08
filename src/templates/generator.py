@@ -4,9 +4,9 @@ Phase 1：测试用例生成器
 测试框架在 Phase 2 中固定不变，作为"验证工具"
 """
 
-from ..parsers.models import Problem
-from ..providers.base import BaseLLMProvider, LLMResponse
-from .prompts import (
+from src.parsers.models import Problem
+from src.providers.base import BaseLLMProvider, LLMResponse
+from src.templates.prompts import (
     PHASE1_SYSTEM,
     PHASE1_LEETCODE_USER,
     PHASE1_CODEFORCES_USER,

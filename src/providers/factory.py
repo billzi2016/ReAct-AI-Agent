@@ -4,8 +4,8 @@ Provider 工厂
 新增 Provider 只需在此注册，上层代码无需修改
 """
 
-from ..config import ProviderConfig
-from .base import BaseLLMProvider
+from src.config import ProviderConfig
+from src.providers.base import BaseLLMProvider
 
 
 def create_provider(config: ProviderConfig) -> BaseLLMProvider:
@@ -14,10 +14,9 @@ def create_provider(config: ProviderConfig) -> BaseLLMProvider:
     :param config: ProviderConfig 对象
     :return: BaseLLMProvider 子类实例
     """
-    # 延迟导入，避免循环依赖
-    from .openai_provider import OpenAIProvider
-    from .ollama_provider import OllamaProvider
-    from .openrouter_provider import OpenRouterProvider
+    from src.providers.openai_provider import OpenAIProvider
+    from src.providers.ollama_provider import OllamaProvider
+    from src.providers.openrouter_provider import OpenRouterProvider
 
     provider_type = config.type.lower()
 

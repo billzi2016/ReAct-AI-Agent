@@ -5,7 +5,7 @@ LeetCode 题目解析器
 
 import json
 import os
-from .models import Problem, Example
+from src.parsers.models import Problem, Example
 
 
 # JSON 文件相对项目根目录的路径
