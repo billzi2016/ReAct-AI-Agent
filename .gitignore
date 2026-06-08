@@ -16,11 +16,10 @@ venv/
 env/
 ENV/
 
-# 解题日志（含完整 LLM 对话，体积大）
-logs/
+# logs/ 目录中的 JSON 日志需要入库，不忽略
 
 # 配置文件（含 API Key，不入库）
-config.txt
+.env
 
 # 临时文件
 *.tmp

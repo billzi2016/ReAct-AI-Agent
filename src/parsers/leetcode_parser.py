@@ -113,13 +113,20 @@ def _parse_examples(raw: list | None) -> list[Example]:
     return result
 
 
-def _extract_python_snippet(snippets: list | None) -> str | None:
-    """从 code_snippets 列表中提取 Python3 的代码模板"""
+def _extract_python_snippet(snippets) -> str | None:
+    """
+    从 code_snippets 中提取 Python3 的代码模板
+    数据集中 code_snippets 为 dict（key=语言名），如 {"python3": "class Solution:..."}
+    """
     if not snippets:
         return None
+    # dict 格式：{"python3": "...", "cpp": "..."}
+    if isinstance(snippets, dict):
+        return snippets.get("python3") or snippets.get("python")
+    # list 格式（备用）：[{"langSlug": "python3", "code": "..."}]
     for snippet in snippets:
         if isinstance(snippet, dict):
             lang = snippet.get("langSlug", "") or snippet.get("lang", "")
             if lang.lower() in ("python3", "python"):
-                return snippet.get("code", None)
+                return snippet.get("code")
     return None

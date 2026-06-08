@@ -43,6 +43,8 @@ class ReActAgent:
 
         self.sandbox = SandboxExecutor(timeout=agent_config.sandbox_timeout)
         self.output_parser = ReActOutputParser()
+        # verbose=False 时静默内部日志，供进度条模式使用
+        self.verbose = True
 
     def solve(self, problem: Problem, test_runner: str, phase1_response, phase1_messages) -> SolveResult:
         """
@@ -71,7 +73,7 @@ class ReActAgent:
         status = "max_iterations_reached"
 
         for i in range(1, self.max_iterations + 1):
-            print(f"\n[ReAct] 第 {i}/{self.max_iterations} 轮推理...")
+            if self.verbose: print(f"\n[ReAct] 第 {i}/{self.max_iterations} 轮推理...")
 
             # ── Step 1：调用 LLM 获取 Thought + Code ─────────────
             response = self.provider.chat(messages)
@@ -79,7 +81,7 @@ class ReActAgent:
 
             # 若 LLM 未输出代码块，追加一条纠正消息并重试（不消耗迭代次数）
             if not code:
-                print(f"[ReAct] 警告：第 {i} 轮未检测到代码块，要求模型重新格式化")
+                if self.verbose: print(f"[ReAct] 警告：第 {i} 轮未检测到代码块，要求模型重新格式化")
                 messages.append({"role": "assistant", "content": response.content})
                 messages.append({
                     "role": "user",
@@ -88,18 +90,18 @@ class ReActAgent:
                 continue
 
             final_code = code
-            print(f"[ReAct] Thought: {thought[:80]}...")
+            if self.verbose: print(f"[ReAct] Thought: {thought[:80]}...")
 
             # ── Step 2：拼接完整执行代码（解题 + 测试框架）────────
             full_code = _assemble_full_code(code, test_runner, problem.source)
 
             # ── Step 3：沙盒执行 ──────────────────────────────────
-            print(f"[ReAct] 执行代码（超时 {self.sandbox.timeout}s）...")
+            if self.verbose: print(f"[ReAct] 执行代码（超时 {self.sandbox.timeout}s）...")
             exec_result = self.sandbox.run(full_code)
 
             # ── Step 4：格式化 Observation ────────────────────────
             observation = _format_observation(i, exec_result)
-            print(f"[ReAct] 观察结果：\n{observation}")
+            if self.verbose: print(f"[ReAct] 观察结果：\n{observation}")
 
             # ── Step 5：记录本轮日志 ──────────────────────────────
             logger.log_iteration(
@@ -126,13 +128,13 @@ class ReActAgent:
 
             # ── Step 7：判断是否全部通过 ──────────────────────────
             if exec_result.all_tests_passed():
-                print(f"\n[ReAct] 全部测试通过！共 {i} 轮")
+                if self.verbose: print(f"\n[ReAct] 全部测试通过！共 {i} 轮")
                 status = "success"
                 break
 
         logger.finalize(status, final_code)
         log_path = logger.save()
-        print(f"[ReAct] 日志已保存：{log_path}")
+        if self.verbose: print(f"[ReAct] 日志已保存：{log_path}")
 
         return SolveResult(
             status=status,
