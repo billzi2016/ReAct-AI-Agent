@@ -5,6 +5,7 @@ LeetCode 题目解析器
 
 import json
 import os
+import re
 from src.parsers.models import Problem, Example
 
 
@@ -106,11 +107,47 @@ def _parse_examples(raw: list | None) -> list[Example]:
         return []
     result = []
     for item in raw:
-        if isinstance(item, dict):
-            inp = str(item.get("input", ""))
-            out = str(item.get("output", ""))
-            result.append(Example(input=inp, output=out))
+        if not isinstance(item, dict):
+            continue
+        # 优先取直接字段（少数题目有）
+        if item.get("input") or item.get("output"):
+            result.append(Example(
+                input=str(item.get("input", "")),
+                output=str(item.get("output", "")),
+            ))
+            continue
+        # 多数题目只有 example_text，格式为：
+        # "Input: xxx\r\nOutput: yyy\r\nExplanation: ..."
+        text = item.get("example_text", "")
+        if text:
+            inp = _extract_field(text, "Input")
+            out = _extract_field(text, "Output")
+            if inp or out:
+                result.append(Example(input=inp, output=out))
     return result
+
+
+def _extract_field(text: str, field: str) -> str:
+    """
+    从 example_text 中提取 Input / Output 的值，兼容两种格式：
+      格式 A（带冒号）：'Input: stones = [-1,2,-3,4,-5]\\nOutput: 5'
+      格式 B（换行）：  'Input\\n[...]\\nOutput\\n[...]'
+    """
+    # 格式 A：Input: value（到下一个 Input/Output/Explanation 或结尾）
+    m = re.search(
+        rf"{field}:\s*(.*?)(?=\r?\n(?:Input|Output|Explanation|Note):|$)",
+        text, re.DOTALL | re.IGNORECASE
+    )
+    if m:
+        return m.group(1).strip()
+    # 格式 B：Input 单独一行，值在下一行到 Output/Explanation 之前
+    m = re.search(
+        rf"^{field}\s*\r?\n(.*?)(?=^(?:Input|Output|Explanation|Note)\s*\r?\n|$)",
+        text, re.DOTALL | re.IGNORECASE | re.MULTILINE
+    )
+    if m:
+        return m.group(1).strip()
+    return ""
 
 
 def _extract_python_snippet(snippets) -> str | None:

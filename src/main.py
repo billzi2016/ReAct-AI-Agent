@@ -66,16 +66,17 @@ def main():
         # Phase 1：生成测试框架
         print("\n[Phase 1] 生成测试用例框架...")
         phase1_messages = _build_phase1_messages(problem, template_gen)
-        test_runner, phase1_response = template_gen.generate(problem)
+        open_runner, hidden_runner, phase1_response = template_gen.generate(problem)
         print(f"[Phase 1] 完成（{phase1_response.latency_ms}ms，"
               f"tokens: {phase1_response.input_tokens}in / {phase1_response.output_tokens}out）")
-        print(f"[Phase 1] 测试框架预览（前 3 行）：")
-        for line in test_runner.splitlines()[:3]:
+        hidden_info = f"，隐藏用例 {hidden_runner.count('Hidden Case')} 个" if hidden_runner else ""
+        print(f"[Phase 1] 测试框架预览（前 3 行）{hidden_info}：")
+        for line in open_runner.splitlines()[:3]:
             print(f"    {line}")
 
         # Phase 2：ReAct 解题循环
         print("\n[Phase 2] 开始 ReAct 解题...")
-        result = agent.solve(problem, test_runner, phase1_response, phase1_messages)
+        result = agent.solve(problem, open_runner, hidden_runner, phase1_response, phase1_messages)
 
         # 汇总结果
         results_summary.append({

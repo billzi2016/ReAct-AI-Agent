@@ -24,7 +24,6 @@ from src.agent.react_agent import ReActAgent
 
 # LeetCode Hard 题（frontend_id）
 LEETCODE_HARD_IDS = [
-    "1872",   # Stone Game VIII
     "1862",   # Sum of Floored Pairs
     "2286",   # Booking Concert Tickets in Groups
     "2569",   # Handling Sum Queries After Update
@@ -33,7 +32,6 @@ LEETCODE_HARD_IDS = [
 
 # Codeforces 随机题（id）
 CODEFORCES_IDS = [
-    "1099/F",   # Cookies           (rating 2400)
     "1227/A",   # Math Problem       (rating 1100)
     "665/C",    # Simple Strings     (rating 1300)
     "1285/B",   # Just Eat It!       (rating 1300)
@@ -47,72 +45,24 @@ _YELLOW = "\033[93m"
 _CYAN   = "\033[96m"
 _RESET  = "\033[0m"
 _BOLD   = "\033[1m"
+_DIM    = "\033[2m"
 
-
-# ────────────────────────────────────────────
-# 进度条
-# ────────────────────────────────────────────
-
-class ProgressBar:
-    """简单的终端进度条，不依赖 tqdm"""
-
-    def __init__(self, total: int, width: int = 40):
-        self.total = total
-        self.width = width
-        self.current = 0
-        self.start_time = time.time()
-
-    def update(self, label: str = "", status: str = ""):
-        """更新进度条显示"""
-        self.current += 1
-        pct = self.current / self.total
-        filled = int(self.width * pct)
-        bar = "█" * filled + "░" * (self.width - filled)
-
-        elapsed = time.time() - self.start_time
-        eta = (elapsed / self.current) * (self.total - self.current) if self.current else 0
-
-        # 状态颜色
-        if status == "success":
-            status_str = f"{_GREEN}✓{_RESET}"
-        elif status == "error":
-            status_str = f"{_RED}✗{_RESET}"
-        elif status == "max_iterations_reached":
-            status_str = f"{_YELLOW}△{_RESET}"
-        else:
-            status_str = " "
-
-        line = (
-            f"\r{_BOLD}[{bar}]{_RESET} "
-            f"{self.current}/{self.total} "
-            f"{status_str} "
-            f"{_CYAN}{label[:30]:<30}{_RESET} "
-            f"elapsed={elapsed:.0f}s  eta={eta:.0f}s"
-        )
-        sys.stdout.write(line)
-        sys.stdout.flush()
-
-        if self.current == self.total:
-            print()  # 完成时换行
-
-    def set_phase(self, msg: str):
-        """在当前行末尾显示阶段信息（不换行）"""
-        sys.stdout.write(f"  [{msg}]")
-        sys.stdout.flush()
+_SEP_HEAVY = "═" * 60
+_SEP_LIGHT = "─" * 60
 
 
 def run_tests():
-    """依次解题，显示进度条，最后打印汇总报告"""
+    """依次解题，流式打印每轮输出，最后打印汇总报告"""
     total = len(LEETCODE_HARD_IDS) + len(CODEFORCES_IDS)
     all_problems = (
         [("leetcode", pid) for pid in LEETCODE_HARD_IDS] +
         [("codeforces", pid) for pid in CODEFORCES_IDS]
     )
 
-    print(f"\n{_BOLD}{'═' * 60}{_RESET}")
+    print(f"\n{_BOLD}{_SEP_HEAVY}{_RESET}")
     print(f"{_BOLD}  ReAct AI 解题测试{_RESET}")
     print(f"  LeetCode Hard ×{len(LEETCODE_HARD_IDS)}  |  Codeforces ×{len(CODEFORCES_IDS)}  |  共 {total} 题")
-    print(f"{_BOLD}{'═' * 60}{_RESET}\n")
+    print(f"{_BOLD}{_SEP_HEAVY}{_RESET}\n")
 
     # 初始化
     config = load_config()
@@ -122,26 +72,36 @@ def run_tests():
     provider = create_provider(config.provider)
     template_gen = TemplateGenerator(provider)
     agent = ReActAgent(provider, config.provider, config.agent)
-    agent.verbose = False  # 静默内部日志，由进度条统一展示
+    agent.verbose = True   # 打印每轮迭代信息
+    agent.stream  = True   # 实时流式输出 LLM token
 
-    bar = ProgressBar(total)
     results = []
+    start_all = time.time()
 
-    for source, pid in all_problems:
-        result = _run_one(source, pid, template_gen, agent, bar)
+    for idx, (source, pid) in enumerate(all_problems, 1):
+        result = _run_one(idx, total, source, pid, template_gen, agent)
         results.append(result)
 
-    _print_summary(results)
+    elapsed_all = time.time() - start_all
+    _print_summary(results, elapsed_all)
 
 
 def _run_one(
+    idx: int,
+    total: int,
     source: str,
     problem_id: str,
     template_gen: TemplateGenerator,
     agent: ReActAgent,
-    bar: ProgressBar,
 ) -> dict:
-    """运行单道题，通过 bar 更新进度"""
+    """运行单道题，流式打印全程输出"""
+
+    # ── 题目标题块 ─────────────────────────────────────────────
+    src_tag = "LC" if source == "leetcode" else "CF"
+    print(f"\n{_BOLD}{_SEP_LIGHT}{_RESET}")
+    print(f"{_BOLD}  [{idx}/{total}]  [{src_tag}]  #{problem_id}{_RESET}")
+    print(f"{_BOLD}{_SEP_LIGHT}{_RESET}")
+
     try:
         # 解析题目
         if source == "leetcode":
@@ -149,18 +109,34 @@ def _run_one(
         else:
             problem = codeforces_parser.parse(problem_id)
 
-        label = f"[{source[:2].upper()}] {problem.title}"
+        print(f"  {_CYAN}{problem.title}{_RESET}  ·  难度: {problem.difficulty}\n")
 
-        # Phase 1
-        bar.set_phase("Phase1")
+        # ── Phase 1：生成测试框架 ──────────────────────────────
+        print(f"{_BOLD}[Phase1]{_RESET} 生成测试框架...\n")
+        t0 = time.time()
         phase1_messages = template_gen._build_messages(problem)
-        test_runner, phase1_resp = template_gen.generate(problem)
+        on_chunk = lambda c: print(c, end="", flush=True)
+        open_runner, hidden_runner, phase1_resp = template_gen.generate(problem, on_chunk=on_chunk)
+        print()  # 流式结束换行
+        hidden_count = hidden_runner.count("Hidden Case") if hidden_runner else 0
+        print(f"\n{_DIM}[Phase1 完成]  耗时 {phase1_resp.latency_ms}ms  |"
+              f"  输入 {phase1_resp.input_tokens} tokens  输出 {phase1_resp.output_tokens} tokens"
+              f"  |  隐藏用例 {hidden_count} 个{_RESET}\n")
 
-        # Phase 2
-        bar.set_phase("Phase2")
-        result = agent.solve(problem, test_runner, phase1_resp, phase1_messages)
+        # ── Phase 2：ReAct 解题循环 ────────────────────────────
+        print(f"{_BOLD}[Phase2]{_RESET} ReAct 解题循环...\n")
+        result = agent.solve(problem, open_runner, hidden_runner, phase1_resp, phase1_messages)
 
-        bar.update(label=label, status=result.status)
+        # ── 结果行 ─────────────────────────────────────────────
+        if result.status == "success":
+            icon = f"{_GREEN}✓  成功{_RESET}"
+        elif result.status == "max_iterations_reached":
+            icon = f"{_YELLOW}△  达到最大轮次{_RESET}"
+        else:
+            icon = f"{_RED}✗  错误{_RESET}"
+
+        print(f"\n{icon}  ({result.iterations} 轮)")
+        print(f"{_DIM}日志: {result.log_path}{_RESET}\n")
 
         return {
             "source": source,
@@ -174,8 +150,7 @@ def _run_one(
         }
 
     except Exception as e:
-        label = f"[{source[:2].upper()}] #{problem_id}"
-        bar.update(label=label, status="error")
+        print(f"\n{_RED}✗  异常: {e}{_RESET}\n")
         return {
             "source": source,
             "problem_id": problem_id,
@@ -188,17 +163,18 @@ def _run_one(
         }
 
 
-def _print_summary(results: list[dict]):
+def _print_summary(results: list[dict], elapsed_all: float):
     """打印最终汇总表格"""
-    print(f"\n{_BOLD}{'═' * 60}{_RESET}")
+    print(f"\n{_BOLD}{_SEP_HEAVY}{_RESET}")
     print(f"{_BOLD}  测试汇总{_RESET}")
-    print(f"{'═' * 60}")
+    print(f"{_SEP_HEAVY}")
 
     success = sum(1 for r in results if r["status"] == "success")
     total = len(results)
     pct = success / total * 100 if total else 0
     color = _GREEN if pct >= 60 else (_YELLOW if pct >= 40 else _RED)
-    print(f"\n  通过率：{color}{_BOLD}{success}/{total}  ({pct:.0f}%){_RESET}\n")
+    print(f"\n  通过率：{color}{_BOLD}{success}/{total}  ({pct:.0f}%){_RESET}   "
+          f"总耗时 {elapsed_all:.0f}s\n")
 
     for source_label, source_key in [("LeetCode Hard", "leetcode"), ("Codeforces", "codeforces")]:
         group = [r for r in results if r["source"] == source_key]

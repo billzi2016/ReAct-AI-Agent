@@ -18,13 +18,20 @@ from src.config import ProviderConfig
 class SessionLogger:
     """
     解题会话日志记录器
-    在 main.py 创建实例，贯穿整个解题流程，最后调用 save() 写入文件
+    每个阶段结束后自动落盘（增量写入），save() 补写最终结果
     """
 
     def __init__(self, problem: Problem, provider_config: ProviderConfig, log_dir: str = "logs"):
         self.session_id = str(uuid.uuid4())
         self.created_at = datetime.now(timezone.utc).isoformat()
         self.log_dir = log_dir
+
+        # 文件名在 __init__ 确定，后续所有 flush 都写同一个文件
+        os.makedirs(log_dir, exist_ok=True)
+        source = problem.source
+        pid = problem.problem_id.replace("/", "_")
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        self._filepath = os.path.join(log_dir, f"{source}_{pid}_{timestamp}.json")
 
         # 初始化日志结构（与 PRD 中 JSON schema 完全对应）
         self._data = {
@@ -58,62 +65,82 @@ class SessionLogger:
         self._total_output_tokens = 0
         self._total_latency_ms = 0
 
+    # ── 内部：立即写盘 ────────────────────────────────────────────
+    def _flush(self) -> None:
+        with open(self._filepath, "w", encoding="utf-8") as f:
+            json.dump(self._data, f, ensure_ascii=False, indent=2)
+
     def log_phase1(
         self,
         messages: list[dict],
         response: LLMResponse,
-        test_runner_code: str,
+        open_runner_code: str,
+        hidden_runner_code: str = "",
     ) -> None:
         """
-        记录 Phase 1（测试用例生成）的 LLM 调用详情
+        记录 Phase 1（测试用例生成）的 LLM 调用详情，并立即落盘
         :param messages: 发给 LLM 的完整消息列表
         :param response: LLM 响应对象
-        :param test_runner_code: 生成的测试框架代码
+        :param open_runner_code: 开放用例代码（展示给模型）
+        :param hidden_runner_code: 隐藏用例代码（模型不可见）
         """
         self._data["phase1_test_generation"] = {
             "llm_call": {
-                "messages": messages,          # 完整对话，含 system + user
-                "response": response.content,  # LLM 原始输出
-                "input_tokens": response.input_tokens,
-                "output_tokens": response.output_tokens,
-                "latency_ms": response.latency_ms,
-            },
-            "test_runner_code": test_runner_code,
-        }
-        self._total_input_tokens += response.input_tokens
-        self._total_output_tokens += response.output_tokens
-        self._total_latency_ms += response.latency_ms
-
-    def log_iteration(
-        self,
-        iteration: int,
-        messages: list[dict],
-        response: LLMResponse,
-        thought: str,
-        solution_code: str,
-        full_executed_code: str,
-        sandbox_result: ExecutionResult,
-    ) -> None:
-        """
-        记录 Phase 2 的一轮 ReAct 迭代
-        :param iteration: 当前轮次（从 1 开始）
-        :param messages: 本轮发给 LLM 的完整消息列表（含历史）
-        :param response: LLM 响应对象
-        :param thought: 从 LLM 输出中解析出的推理文本
-        :param solution_code: 解析出的纯解题代码
-        :param full_executed_code: 实际送入沙盒的完整代码（解题 + 测试框架）
-        :param sandbox_result: 沙盒执行结果
-        """
-        record = {
-            "iteration": iteration,
-            "llm_call": {
-                # 完整对话历史（每轮累积），教学时可逐步回放
                 "messages": messages,
+                "reasoning": response.reasoning,
                 "response": response.content,
                 "input_tokens": response.input_tokens,
                 "output_tokens": response.output_tokens,
                 "latency_ms": response.latency_ms,
             },
+            "open_runner_code": open_runner_code,
+            "hidden_runner_code": hidden_runner_code,
+        }
+        self._total_input_tokens += response.input_tokens
+        self._total_output_tokens += response.output_tokens
+        self._total_latency_ms += response.latency_ms
+        self._flush()
+
+    def log_iteration(
+        self,
+        iteration: int,
+        response: LLMResponse,
+        thought: str,
+        solution_code: str,
+        full_executed_code: str,
+        sandbox_result: ExecutionResult,
+        observation: str,
+        think_level: str | None = None,
+    ) -> None:
+        """
+        记录 Phase 2 的一轮 ReAct 迭代（仅存本轮增量，不重复历史消息），并立即落盘
+
+        教学回放方法：
+          phase1.messages + 每轮 [llm_response, observation] 顺序拼接即可还原完整对话
+
+        :param iteration: 当前轮次（从 1 开始）
+        :param response: LLM 响应对象
+        :param thought: 从 LLM 输出中解析出的推理文本
+        :param solution_code: 解析出的纯解题代码
+        :param full_executed_code: 实际送入沙盒的完整代码（解题 + 测试框架）
+        :param sandbox_result: 沙盒执行结果
+        :param observation: 格式化后发回给 LLM 的 Observation 文本
+        :param think_level: 本轮使用的 think 级别（None=medium, "high"=高强度）
+        """
+        record = {
+            "iteration": iteration,
+            "think_level": think_level or "medium",
+            "llm_call": {
+                # 模型思考过程（gpt-oss reasoning 字段，其他模型为空串）
+                "reasoning": response.reasoning,
+                # 本轮 LLM 的最终回答（assistant 消息）
+                "response": response.content,
+                "input_tokens": response.input_tokens,
+                "output_tokens": response.output_tokens,
+                "latency_ms": response.latency_ms,
+            },
+            # 本轮追加给 LLM 的 Observation（user 消息），供回放还原对话
+            "observation_sent": observation,
             # 从 LLM 输出解析出的推理文本
             "parsed_thought": thought,
             # 解析出的纯解题代码（不含测试框架）
@@ -136,10 +163,11 @@ class SessionLogger:
         self._total_input_tokens += response.input_tokens
         self._total_output_tokens += response.output_tokens
         self._total_latency_ms += response.latency_ms
+        self._flush()
 
     def finalize(self, status: str, final_code: str) -> None:
         """
-        记录最终结果并准备写入文件
+        补写最终结果字段
         :param status: "success" | "max_iterations_reached" | "error"
         :param final_code: 最后一版解题代码
         """
@@ -154,20 +182,8 @@ class SessionLogger:
 
     def save(self) -> str:
         """
-        将日志写入 JSON 文件
-        文件名：{source}_{problem_id}_{timestamp}.json
+        写入最终结果并返回文件路径（finalize 后调用）
         :return: 写入的文件路径
         """
-        os.makedirs(self.log_dir, exist_ok=True)
-
-        # 生成文件名（problem_id 中的 / 替换为 _ 避免路径问题）
-        source = self._data["problem"]["source"]
-        pid = self._data["problem"]["problem_id"].replace("/", "_")
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"{source}_{pid}_{timestamp}.json"
-        filepath = os.path.join(self.log_dir, filename)
-
-        with open(filepath, "w", encoding="utf-8") as f:
-            json.dump(self._data, f, ensure_ascii=False, indent=2)
-
-        return filepath
+        self._flush()
+        return self._filepath

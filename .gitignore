@@ -36,6 +36,3 @@ Thumbs.db
 .pytest_cache/
 .coverage
 htmlcov/
-
-# 题库 JSON（体积大，单独管理）
-problems/

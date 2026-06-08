@@ -5,13 +5,12 @@ Ollama 支持 OpenAI 兼容接口，只需设置不同的 base_url
 """
 
 import time
-from langchain_openai import ChatOpenAI
+from typing import Callable
+from openai import OpenAI
 
 from src.providers.base import BaseLLMProvider, LLMResponse
-from src.providers.openai_provider import _to_langchain_messages
 from src.config import ProviderConfig
 
-# Ollama 的 OpenAI 兼容接口默认地址
 OLLAMA_DEFAULT_BASE_URL = "http://localhost:11434/v1"
 
 
@@ -20,40 +19,92 @@ class OllamaProvider(BaseLLMProvider):
 
     def __init__(self, config: ProviderConfig):
         self.model_name = config.model
+        self.temperature = config.temperature
+        self.max_tokens = config.max_tokens
         base_url = config.base_url or OLLAMA_DEFAULT_BASE_URL
-
-        # Ollama 的 OpenAI 兼容接口要求 api_key 非空，但内容任意
         api_key = config.api_key if config.api_key else "ollama"
+        self.client = OpenAI(base_url=base_url, api_key=api_key)
 
-        # 复用 LangChain ChatOpenAI，指向本地 Ollama 端点
-        self.llm = ChatOpenAI(
-            model=config.model,
-            base_url=base_url,
-            api_key=api_key,
-            temperature=config.temperature,
-            max_tokens=config.max_tokens,
+    def chat(
+        self,
+        messages: list[dict],
+        temperature: float | None = None,
+        think_level: str | None = None,
+        max_tokens: int | None = None,
+        on_chunk: Callable[[str], None] | None = None,
+    ) -> LLMResponse:
+        kwargs = dict(
+            model=self.model_name,
+            messages=messages,
+            temperature=temperature if temperature is not None else self.temperature,
+            max_tokens=max_tokens if max_tokens is not None else self.max_tokens,
         )
 
-    def chat(self, messages: list[dict]) -> LLMResponse:
-        lc_messages = _to_langchain_messages(messages)
+        # gpt-oss 专属：通过 extra_body 将 think 参数透传给 Ollama API
+        if think_level is not None:
+            kwargs["extra_body"] = {"think": True, "think_level": think_level}
 
         start = time.time()
-        response = self.llm.invoke(lc_messages)
+
+        if on_chunk is not None:
+            return self._stream(kwargs, on_chunk, start)
+
+        # 非流式
+        resp = self.client.chat.completions.create(**kwargs)
         latency_ms = int((time.time() - start) * 1000)
-
-        # Ollama 的 token 统计放在 usage_metadata 或 response_metadata 中
-        usage = response.usage_metadata or {}
-        # 部分 Ollama 版本将统计放在 response_metadata
-        if not usage and hasattr(response, "response_metadata"):
-            meta = response.response_metadata or {}
-            usage = {
-                "input_tokens": meta.get("prompt_eval_count", 0),
-                "output_tokens": meta.get("eval_count", 0),
-            }
-
+        msg = resp.choices[0].message
+        usage = resp.usage or {}
         return LLMResponse(
-            content=response.content,
-            input_tokens=usage.get("input_tokens", 0),
-            output_tokens=usage.get("output_tokens", 0),
+            content=msg.content or "",
+            input_tokens=getattr(usage, "prompt_tokens", 0),
+            output_tokens=getattr(usage, "completion_tokens", 0),
             latency_ms=latency_ms,
+            reasoning=getattr(msg, "reasoning", "") or "",
+        )
+
+    def _stream(self, kwargs: dict, on_chunk: Callable[[str], None], start: float) -> LLMResponse:
+        """流式请求：reasoning token 先到，content token 后到，分别回调"""
+        kwargs["stream"] = True
+        reasoning_parts: list[str] = []
+        content_parts: list[str] = []
+        input_tokens = 0
+        output_tokens = 0
+        reasoning_open = False  # 是否已打开 <think> 标记
+
+        for chunk in self.client.chat.completions.create(**kwargs):
+            delta = chunk.choices[0].delta if chunk.choices else None
+            if delta is None:
+                continue
+
+            r = getattr(delta, "reasoning", None) or ""
+            c = delta.content or ""
+
+            if r:
+                if not reasoning_open:
+                    on_chunk("<think>\n")
+                    reasoning_open = True
+                reasoning_parts.append(r)
+                on_chunk(r)
+
+            if c:
+                if reasoning_open:
+                    on_chunk("\n</think>\n")
+                    reasoning_open = False
+                content_parts.append(c)
+                on_chunk(c)
+
+            if getattr(chunk, "usage", None):
+                input_tokens = getattr(chunk.usage, "prompt_tokens", 0)
+                output_tokens = getattr(chunk.usage, "completion_tokens", 0)
+
+        if reasoning_open:
+            on_chunk("\n</think>\n")
+
+        latency_ms = int((time.time() - start) * 1000)
+        return LLMResponse(
+            content="".join(content_parts),
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            latency_ms=latency_ms,
+            reasoning="".join(reasoning_parts),
         )
