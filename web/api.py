@@ -34,10 +34,10 @@ def _problem_id_to_filename(source: str, problem_id: str) -> str:
 
 
 def _find_log(source: str, problem_id: str) -> Path | None:
-    """查找对应题目的最新日志文件（按文件名排序取最后一个）"""
-    prefix = _problem_id_to_filename(source, problem_id)
-    matches = sorted(LOGS_DIR.glob(f"{prefix}*.json"))
-    return matches[-1] if matches else None
+    """查找对应题目的日志文件"""
+    pid  = problem_id.replace("/", "_")
+    path = LOGS_DIR / f"{source}_{pid}.json"
+    return path if path.exists() else None
 
 
 def _sse(data: dict) -> str:
@@ -87,6 +87,37 @@ def get_problems(request):
         cf_problems.sort(key=lambda x: (x["rating"] or 9999))
 
     return {"leetcode": lc_problems, "codeforces": cf_problems}
+
+
+# ── GET /api/problem/{source}/{problem_id} ───────────────────────
+
+@api.get("/problem/{source}/{problem_id}")
+def get_problem(request, source: str, problem_id: str):
+    """返回单题完整信息，problem_id 中 / 用 __ 编码传入"""
+    pid = problem_id.replace("__", "/")
+    try:
+        from src.parsers import leetcode_parser, codeforces_parser
+        if source == "leetcode":
+            p = leetcode_parser.parse(pid)
+        else:
+            p = codeforces_parser.parse(pid)
+    except KeyError as e:
+        return api.create_response(request, {"error": str(e)}, status=404)
+
+    examples = [{"input": ex.input, "output": ex.output} for ex in p.examples]
+    return {
+        "source":       p.source,
+        "id":           p.problem_id,
+        "title":        p.title,
+        "difficulty":   p.difficulty,
+        "tags":         p.tags,
+        "description":  p.description,
+        "examples":     examples,
+        "constraints":  p.constraints,
+        "input_format": p.input_format,
+        "output_format": p.output_format,
+        "note":         p.note,
+    }
 
 
 # ── GET /api/log/{source}/{problem_id} ───────────────────────────

@@ -7,7 +7,7 @@
 import json
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone  # datetime used for created_at
 
 from src.parsers.models import Problem
 from src.providers.base import LLMResponse
@@ -32,8 +32,7 @@ class SessionLogger:
         os.makedirs(log_dir, exist_ok=True)
         source = problem.source
         pid = problem.problem_id.replace("/", "_")
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        self._filepath = os.path.join(log_dir, f"{source}_{pid}_{timestamp}.json")
+        self._filepath = os.path.join(log_dir, f"{source}_{pid}.json")
 
         # 初始化日志结构（与 PRD 中 JSON schema 完全对应）
         self._data = {

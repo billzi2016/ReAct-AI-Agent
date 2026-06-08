@@ -280,6 +280,7 @@ body {
   background: var(--think-bg);
   border-color: var(--think-border);
 }
+.bubble.think .bubble-header { color: #9ca3af; }
 .bubble.think .bubble-body {
   color: var(--think-text);
   font-style: italic;
@@ -316,6 +317,20 @@ body {
   border-color: var(--fail-border);
 }
 .bubble.fail .bubble-header { color: #be123c; }
+
+.bubble.problem {
+  background: var(--surface);
+  border-color: #cbd5e1;
+}
+.bubble.problem .bubble-body h2 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.bubble.problem .bubble-body hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 10px 0;
+}
 
 /* ── Markdown 内容渲染 ────────────────────────────────────────── */
 .bubble-body { line-height: 1.65; }

@@ -6,6 +6,8 @@
 
 ## 效果
 
+![界面截图](127.0.0.1_8080_.png)
+
 - 左侧题库面板：LeetCode（Medium / Hard）+ Codeforces（按 rating 渐变色标签）
 - 右侧过程面板：think 灰色泡泡、Phase 1 蓝色、Phase 2 绿色、Observation 黄色，代码块语法高亮
 - 右上角 Ollama 健康检测（每 15 秒轮询）

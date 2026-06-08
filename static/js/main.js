@@ -131,27 +131,73 @@ async function selectProblem(source, pid, title, hasLog) {
 
   // 高亮选中项
   document.querySelectorAll(".problem-item").forEach(el => el.classList.remove("active"));
-  const items = document.querySelectorAll(`.problem-item[data-source="${source}"][data-pid="${pid}"]`);
-  items.forEach(el => el.classList.add("active"));
+  document.querySelectorAll(`.problem-item[data-source="${source}"][data-pid="${pid}"]`)
+    .forEach(el => el.classList.add("active"));
 
   currentSource    = source;
   currentProblemId = pid;
 
-  // 更新底部 footer
-  const footer  = document.getElementById("process-footer");
-  const infoEl  = document.getElementById("problem-info");
-  const runBtn  = document.getElementById("run-btn");
+  clearProcess();
+
+  // 先展示题目详情
+  const encoded = encodePid(pid);
+  try {
+    const resp = await fetch(`/api/problem/${source}/${encoded}`);
+    const p    = await resp.json();
+    renderProblemBubble(p);
+  } catch (e) {
+    addBubble("fail", null, null, `加载题目失败：${e}`);
+  }
+
+  // footer
+  const footer = document.getElementById("process-footer");
+  const infoEl = document.getElementById("problem-info");
+  const runBtn = document.getElementById("run-btn");
   footer.style.display = "flex";
   infoEl.innerHTML = `<strong>${title}</strong> &nbsp;·&nbsp; ${source === "leetcode" ? "LeetCode" : "Codeforces"} #${pid}`;
   runBtn.textContent = "▶ 运行";
   runBtn.disabled    = false;
   runBtn.className   = "run-btn";
 
-  clearProcess();
-
   if (hasLog) {
     await loadLog(source, pid);
   }
+}
+
+/* ── 题目详情 bubble ──────────────────────────────────────────── */
+function renderProblemBubble(p) {
+  const lines = [];
+
+  // 标题行
+  const src  = p.source === "leetcode" ? "LeetCode" : "Codeforces";
+  const diff = p.source === "leetcode"
+    ? `<span class="diff-badge ${p.difficulty.toLowerCase()}">${p.difficulty}</span>`
+    : `<span class="rating-badge ${cfRatingClass(p.difficulty)}">${p.difficulty}</span>`;
+  const tags = (p.tags || []).map(t => `\`${t}\``).join("  ");
+
+  let md = `## ${src} #${p.id} · ${p.title}\n\n`;
+  md += `**难度** ${p.difficulty}`;
+  if (p.tags && p.tags.length) md += `　　**标签** ${tags}`;
+  md += "\n\n---\n\n";
+
+  if (p.description) md += `${p.description}\n\n`;
+
+  if (p.input_format)  md += `**输入格式**\n\n${p.input_format}\n\n`;
+  if (p.output_format) md += `**输出格式**\n\n${p.output_format}\n\n`;
+
+  if (p.examples && p.examples.length) {
+    p.examples.forEach((ex, i) => {
+      md += `**示例 ${i + 1}**\n\n`;
+      md += `\`\`\`\nInput:\n${ex.input}\n\nOutput:\n${ex.output}\n\`\`\`\n\n`;
+    });
+  }
+
+  if (p.constraints) md += `**约束条件**\n\n${p.constraints}\n\n`;
+  if (p.note)        md += `**说明**\n\n${p.note}\n\n`;
+
+  const bubble = addBubble("problem", null, null, "");
+  setBubbleContent(bubble, md);
+  scrollBottom();
 }
 
 /* ── 日志回放 ─────────────────────────────────────────────────── */
@@ -159,6 +205,7 @@ async function loadLog(source, pid) {
   const encoded = encodePid(pid);
   const resp    = await fetch(`/api/log/${source}/${encoded}`);
   if (!resp.ok) return;
+  clearSolveBubbles();
   const log = await resp.json();
   replayLog(log);
 }
@@ -199,7 +246,7 @@ function replayLog(log) {
 function runSolve() {
   if (isRunning || !currentSource || !currentProblemId) return;
 
-  clearProcess();
+  clearSolveBubbles();
   isRunning = true;
   const runBtn = document.getElementById("run-btn");
   runBtn.textContent = "◼ 运行中...";
@@ -289,7 +336,8 @@ function finishRun(success) {
 
 /* ── Bubble 创建 ──────────────────────────────────────────────── */
 const BUBBLE_LABELS = {
-  think:       null,
+  problem:     null,
+  think:       () => "Think",
   phase1:      (_, __) => "Phase 1 · 生成测试框架",
   phase2:      (_, round) => `Phase 2 · Round ${round}`,
   observation: (_, round) => `观察 · Round ${round} 执行结果`,
@@ -342,6 +390,12 @@ function setBubbleContent(bubbleEl, content) {
 function clearProcess() {
   const container = document.getElementById("process-content");
   container.innerHTML = "";
+}
+
+// 只清除解题过程 bubble，保留题目 bubble
+function clearSolveBubbles() {
+  const container = document.getElementById("process-content");
+  container.querySelectorAll(".bubble:not(.problem)").forEach(el => el.remove());
 }
 
 /* ── 折叠/展开 ────────────────────────────────────────────────── */
