@@ -1,0 +1,14 @@
+FROM python:3.11-slim
+
+# 安装竞赛编程常用库
+# sortedcontainers 提供有序集合（SortedList 等）
+# numpy 用于数值计算类题目
+RUN pip install --no-cache-dir numpy sortedcontainers
+
+# 创建无特权沙盒用户，禁止登录 shell
+RUN useradd -r -s /sbin/nologin -u 1001 sandbox
+
+# 切换到沙盒用户，后续所有操作以此用户身份执行
+USER sandbox
+
+WORKDIR /home/sandbox

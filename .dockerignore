@@ -1,0 +1,35 @@
+# Git
+.git/
+.gitignore
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.pyo
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 解题日志（运行时生成，不打包进镜像）
+logs/
+
+# 题库 JSON（运行时挂载，不打包进镜像）
+problems/
+
+# 开发文档
+REACT_PRD.md
+*.md
+
+# IDE
+.idea/
+.vscode/
+
+# 测试
+tests/
+
+# 临时文件
+*.tmp
+*.log
+.DS_Store
