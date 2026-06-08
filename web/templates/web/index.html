@@ -1,0 +1,82 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReAct AI Agent</title>
+
+  <!-- highlight.js -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+
+  <!-- marked.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+<body>
+
+<!-- ── 顶栏 ─────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <span class="topbar-title">ReAct AI Agent</span>
+  <span class="health-badge" id="health-badge">
+    <span class="health-dot" id="health-dot"></span>
+    <span id="health-text">检测中...</span>
+  </span>
+</header>
+
+<!-- ── 主体 ─────────────────────────────────────────────────────── -->
+<main class="layout">
+
+  <!-- 左侧题库面板 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-header" id="lc-header">
+        <span class="chevron" id="lc-chevron">▾</span> LeetCode
+      </div>
+      <div class="sidebar-group" id="lc-group">
+        <div class="group-label" id="lc-medium-header">
+          <span class="chevron" id="lc-medium-chevron">▾</span>
+          <span class="diff-badge medium">Medium</span>
+        </div>
+        <ul class="problem-list" id="lc-medium-list"></ul>
+
+        <div class="group-label" id="lc-hard-header">
+          <span class="chevron" id="lc-hard-chevron">▾</span>
+          <span class="diff-badge hard">Hard</span>
+        </div>
+        <ul class="problem-list" id="lc-hard-list"></ul>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-header" id="cf-header">
+        <span class="chevron" id="cf-chevron">▾</span> Codeforces
+      </div>
+      <div class="sidebar-group" id="cf-group">
+        <ul class="problem-list" id="cf-list"></ul>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 右侧过程面板 -->
+  <section class="process-panel">
+    <div class="process-content" id="process-content">
+      <div class="empty-state" id="empty-state">
+        <p>← 从左侧选择一道题目开始</p>
+      </div>
+    </div>
+
+    <div class="process-footer" id="process-footer" style="display:none">
+      <div class="problem-info" id="problem-info"></div>
+      <button class="run-btn" id="run-btn">▶ 运行</button>
+    </div>
+  </section>
+
+</main>
+
+<script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

@@ -64,11 +64,7 @@ class SandboxExecutor:
         try:
             # 创建临时 Python 文件
             with tempfile.NamedTemporaryFile(
-                suffix=".py",
-                delete=False,
-                mode="w",
-                encoding="utf-8",
-                dir="/tmp"
+                suffix=".py", delete=False, mode="w", encoding="utf-8", dir="/tmp"
             ) as f:
                 f.write(code)
                 tmp_file = f.name
@@ -77,30 +73,24 @@ class SandboxExecutor:
             container = self.client.containers.run(
                 image=self.image,
                 command="python /solution.py",
-
                 # ── 文件系统隔离 ──────────────────────────────
                 # 将临时文件只读挂载到容器 /solution.py
                 volumes={tmp_file: {"bind": "/solution.py", "mode": "ro"}},
-
                 # ── 网络隔离 ──────────────────────────────────
                 # 完全禁用网络，防止代码发起外部请求
                 network_disabled=True,
-
                 # ── 资源限制 ──────────────────────────────────
-                mem_limit="256m",           # 内存上限 256MB
-                memswap_limit="256m",       # 禁用 swap（swap = mem 则无额外 swap）
-                nano_cpus=1_000_000_000,    # CPU 限制 1 核
-
+                mem_limit="256m",  # 内存上限 256MB
+                memswap_limit="256m",  # 禁用 swap（swap = mem 则无额外 swap）
+                nano_cpus=1_000_000_000,  # CPU 限制 1 核
                 # ── 用户权限隔离 ──────────────────────────────
                 # 以无特权用户身份运行，防止容器内权限提升
-                user="65534",               # nobody 用户 UID
-
+                user="65534",  # nobody 用户 UID
                 # ── 安全选项 ──────────────────────────────────
                 security_opt=["no-new-privileges"],
-
                 # 执行完毕不自动删除容器（需要先读取日志再删除）
                 remove=False,
-                detach=True,    # 后台运行，手动等待超时
+                detach=True,  # 后台运行，手动等待超时
                 stdout=True,
                 stderr=True,
             )
@@ -118,8 +108,12 @@ class SandboxExecutor:
                 exit_code = -1
 
             # 读取容器输出
-            stdout = container.logs(stdout=True, stderr=False).decode("utf-8", errors="replace")
-            stderr = container.logs(stdout=False, stderr=True).decode("utf-8", errors="replace")
+            stdout = container.logs(stdout=True, stderr=False).decode(
+                "utf-8", errors="replace"
+            )
+            stderr = container.logs(stdout=False, stderr=True).decode(
+                "utf-8", errors="replace"
+            )
 
         finally:
             # 清理：删除容器和临时文件

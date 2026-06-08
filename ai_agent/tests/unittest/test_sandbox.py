@@ -8,7 +8,9 @@ import sys
 import os
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(
+    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+)
 
 from src.sandbox.executor import SandboxExecutor
 from src.sandbox.models import ExecutionResult
@@ -29,31 +31,57 @@ class TestExecutionResult(unittest.TestCase):
     """ExecutionResult 数据类逻辑，不需要 Docker"""
 
     def test_is_success_true(self):
-        r = ExecutionResult(stdout="ok", stderr="", exit_code=0, timed_out=False, execution_ms=10)
+        r = ExecutionResult(
+            stdout="ok", stderr="", exit_code=0, timed_out=False, execution_ms=10
+        )
         self.assertTrue(r.is_success())
 
     def test_is_success_false_on_nonzero_exit(self):
-        r = ExecutionResult(stdout="", stderr="err", exit_code=1, timed_out=False, execution_ms=10)
+        r = ExecutionResult(
+            stdout="", stderr="err", exit_code=1, timed_out=False, execution_ms=10
+        )
         self.assertFalse(r.is_success())
 
     def test_is_success_false_on_timeout(self):
-        r = ExecutionResult(stdout="", stderr="", exit_code=-1, timed_out=True, execution_ms=10000)
+        r = ExecutionResult(
+            stdout="", stderr="", exit_code=-1, timed_out=True, execution_ms=10000
+        )
         self.assertFalse(r.is_success())
 
     def test_all_tests_passed_true(self):
-        r = ExecutionResult(stdout="5/5 passed", stderr="", exit_code=0, timed_out=False, execution_ms=10)
+        r = ExecutionResult(
+            stdout="5/5 passed",
+            stderr="",
+            exit_code=0,
+            timed_out=False,
+            execution_ms=10,
+        )
         self.assertTrue(r.all_tests_passed())
 
     def test_all_tests_passed_false_with_failure_mark(self):
-        r = ExecutionResult(stdout="✗ Case 1: wrong\n3/5 passed", stderr="", exit_code=0, timed_out=False, execution_ms=10)
+        r = ExecutionResult(
+            stdout="✗ Case 1: wrong\n3/5 passed",
+            stderr="",
+            exit_code=0,
+            timed_out=False,
+            execution_ms=10,
+        )
         self.assertFalse(r.all_tests_passed())
 
     def test_all_tests_passed_false_without_passed_keyword(self):
-        r = ExecutionResult(stdout="some output", stderr="", exit_code=0, timed_out=False, execution_ms=10)
+        r = ExecutionResult(
+            stdout="some output",
+            stderr="",
+            exit_code=0,
+            timed_out=False,
+            execution_ms=10,
+        )
         self.assertFalse(r.all_tests_passed())
 
     def test_all_tests_passed_false_on_error(self):
-        r = ExecutionResult(stdout="", stderr="NameError", exit_code=1, timed_out=False, execution_ms=10)
+        r = ExecutionResult(
+            stdout="", stderr="NameError", exit_code=1, timed_out=False, execution_ms=10
+        )
         self.assertFalse(r.all_tests_passed())
 
 

@@ -62,7 +62,9 @@ class OllamaProvider(BaseLLMProvider):
             reasoning=getattr(msg, "reasoning", "") or "",
         )
 
-    def _stream(self, kwargs: dict, on_chunk: Callable[[str], None], start: float) -> LLMResponse:
+    def _stream(
+        self, kwargs: dict, on_chunk: Callable[[str], None], start: float
+    ) -> LLMResponse:
         """流式请求：reasoning token 先到，content token 后到，分别回调"""
         kwargs["stream"] = True
         reasoning_parts: list[str] = []

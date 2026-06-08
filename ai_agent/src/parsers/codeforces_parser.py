@@ -11,7 +11,8 @@ from src.parsers.models import Problem, Example
 
 _PROBLEMS_FILE = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "problems", "codeforces_problems.json"
+    "problems",
+    "codeforces_problems.json",
 )
 
 # 模块级缓存，避免重复读取
@@ -94,6 +95,7 @@ def list_by_rating_range(min_r: int, max_r: int, limit: int = 10) -> list[Proble
 # ────────────────────────────────────────────
 # 内部辅助函数
 # ────────────────────────────────────────────
+
 
 def _parse_examples(raw) -> list[Example]:
     """

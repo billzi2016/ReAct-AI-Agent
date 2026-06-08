@@ -11,10 +11,11 @@ from typing import Callable
 @dataclass
 class LLMResponse:
     """LLM 单次调用的完整响应"""
-    content: str        # 模型最终回答（不含思考过程）
-    input_tokens: int   # 输入消耗的 token 数（部分 Provider 可能返回 0）
+
+    content: str  # 模型最终回答（不含思考过程）
+    input_tokens: int  # 输入消耗的 token 数（部分 Provider 可能返回 0）
     output_tokens: int  # 输出消耗的 token 数
-    latency_ms: int     # 从发起请求到收到完整响应的耗时（毫秒）
+    latency_ms: int  # 从发起请求到收到完整响应的耗时（毫秒）
     reasoning: str = field(default="")  # 模型思考过程（gpt-oss reasoning 字段）
 
 

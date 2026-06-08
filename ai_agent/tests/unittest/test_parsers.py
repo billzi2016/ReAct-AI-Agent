@@ -7,7 +7,9 @@ import sys
 import os
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(
+    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+)
 
 from src.parsers.leetcode_parser import _parse_examples, _extract_field
 from src.parsers.models import Problem, Example
@@ -26,8 +28,8 @@ class TestExtractField(unittest.TestCase):
         """格式 B：Input 单独一行（设计题 / 交互题）"""
         text = (
             'Input\n["BookMyShow", "gather"]\n[[2, 5], [4, 0]]\n'
-            'Output\n[null, [0, 0]]\n'
-            'Explanation\nsome explanation'
+            "Output\n[null, [0, 0]]\n"
+            "Explanation\nsome explanation"
         )
         inp = _extract_field(text, "Input")
         out = _extract_field(text, "Output")
@@ -87,11 +89,13 @@ class TestLeetCodeParserIntegration(unittest.TestCase):
     def setUpClass(cls):
         problems_path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "problems", "leetcode_problems.json"
+            "problems",
+            "leetcode_problems.json",
         )
         cls.skip = not os.path.exists(problems_path)
         if not cls.skip:
             import src.parsers.leetcode_parser as lp
+
             lp._cache = None  # 清除缓存，保证测试独立
 
     def setUp(self):
@@ -101,6 +105,7 @@ class TestLeetCodeParserIntegration(unittest.TestCase):
     def test_1872_examples_not_empty(self):
         """1872 Stone Game VIII 之前 examples 是空的，修复后应有 3 个"""
         from src.parsers.leetcode_parser import parse
+
         p = parse("1872")
         self.assertEqual(len(p.examples), 3)
         self.assertEqual(p.examples[0].input, "stones = [-1,2,-3,4,-5]")
@@ -108,6 +113,7 @@ class TestLeetCodeParserIntegration(unittest.TestCase):
 
     def test_1872_basic_fields(self):
         from src.parsers.leetcode_parser import parse
+
         p = parse("1872")
         self.assertEqual(p.title, "Stone Game VIII")
         self.assertEqual(p.difficulty, "Hard")
@@ -117,12 +123,14 @@ class TestLeetCodeParserIntegration(unittest.TestCase):
     def test_2286_examples_design_format(self):
         """2286 是设计题（格式 B），examples 应能解析到"""
         from src.parsers.leetcode_parser import parse
+
         p = parse("2286")
         self.assertGreater(len(p.examples), 0)
         self.assertIn("BookMyShow", p.examples[0].input)
 
     def test_nonexistent_problem_raises(self):
         from src.parsers.leetcode_parser import parse
+
         with self.assertRaises(KeyError):
             parse("99999999")
 

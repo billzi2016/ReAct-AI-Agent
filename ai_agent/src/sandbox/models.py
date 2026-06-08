@@ -9,11 +9,12 @@ from dataclasses import dataclass
 @dataclass
 class ExecutionResult:
     """Docker 沙盒执行结果"""
-    stdout: str       # 标准输出内容（print 输出）
-    stderr: str       # 标准错误内容（Traceback、报错）
-    exit_code: int    # 进程退出码，0 表示正常退出
-    timed_out: bool   # 是否因超时被强制终止
-    execution_ms: int # 实际执行耗时（毫秒）
+
+    stdout: str  # 标准输出内容（print 输出）
+    stderr: str  # 标准错误内容（Traceback、报错）
+    exit_code: int  # 进程退出码，0 表示正常退出
+    timed_out: bool  # 是否因超时被强制终止
+    execution_ms: int  # 实际执行耗时（毫秒）
 
     def is_success(self) -> bool:
         """判断执行是否成功（无超时且退出码为 0）"""

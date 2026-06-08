@@ -10,7 +10,8 @@ from typing import Literal
 @dataclass
 class Example:
     """单个示例测试用例"""
-    input: str   # 输入内容（字符串形式）
+
+    input: str  # 输入内容（字符串形式）
     output: str  # 期望输出（字符串形式）
 
 
@@ -20,22 +21,23 @@ class Problem:
     统一题目数据类
     兼容 LeetCode 和 Codeforces 两种来源
     """
+
     source: Literal["leetcode", "codeforces"]  # 题目来源
-    problem_id: str      # 题目唯一标识（LeetCode 用 frontend_id，CF 用 852/A）
-    title: str           # 题目标题
-    difficulty: str      # 难度（LeetCode: Easy/Medium/Hard；CF: rating 数字字符串）
-    description: str     # 题目描述正文
+    problem_id: str  # 题目唯一标识（LeetCode 用 frontend_id，CF 用 852/A）
+    title: str  # 题目标题
+    difficulty: str  # 难度（LeetCode: Easy/Medium/Hard；CF: rating 数字字符串）
+    description: str  # 题目描述正文
     examples: list[Example]  # 示例测试用例列表
-    tags: list[str]      # 算法标签列表
+    tags: list[str]  # 算法标签列表
 
     # LeetCode 专有字段
     code_snippet: str | None = None  # Python3 class 代码模板（直接从 JSON 取）
-    constraints: str | None = None   # 约束条件描述
+    constraints: str | None = None  # 约束条件描述
 
     # Codeforces 专有字段
-    input_format: str | None = None   # 输入格式说明
+    input_format: str | None = None  # 输入格式说明
     output_format: str | None = None  # 输出格式说明
-    note: str | None = None           # 补充说明
+    note: str | None = None  # 补充说明
 
     def to_prompt_string(self) -> str:
         """

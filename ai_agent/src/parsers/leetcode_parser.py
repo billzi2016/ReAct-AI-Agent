@@ -12,7 +12,8 @@ from src.parsers.models import Problem, Example
 # JSON 文件相对项目根目录的路径
 _PROBLEMS_FILE = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "problems", "leetcode_problems.json"
+    "problems",
+    "leetcode_problems.json",
 )
 
 # 模块级缓存，避免重复读取大文件
@@ -101,6 +102,7 @@ def list_by_difficulty(difficulty: str, limit: int = 10) -> list[Problem]:
 # 内部辅助函数
 # ────────────────────────────────────────────
 
+
 def _parse_examples(raw: list | None) -> list[Example]:
     """将原始 examples 字段转换为 Example 列表"""
     if not raw:
@@ -111,10 +113,12 @@ def _parse_examples(raw: list | None) -> list[Example]:
             continue
         # 优先取直接字段（少数题目有）
         if item.get("input") or item.get("output"):
-            result.append(Example(
-                input=str(item.get("input", "")),
-                output=str(item.get("output", "")),
-            ))
+            result.append(
+                Example(
+                    input=str(item.get("input", "")),
+                    output=str(item.get("output", "")),
+                )
+            )
             continue
         # 多数题目只有 example_text，格式为：
         # "Input: xxx\r\nOutput: yyy\r\nExplanation: ..."
@@ -136,14 +140,16 @@ def _extract_field(text: str, field: str) -> str:
     # 格式 A：Input: value（到下一个 Input/Output/Explanation 或结尾）
     m = re.search(
         rf"{field}:\s*(.*?)(?=\r?\n(?:Input|Output|Explanation|Note):|$)",
-        text, re.DOTALL | re.IGNORECASE
+        text,
+        re.DOTALL | re.IGNORECASE,
     )
     if m:
         return m.group(1).strip()
     # 格式 B：Input 单独一行，值在下一行到 Output/Explanation 之前
     m = re.search(
         rf"^{field}\s*\r?\n(.*?)(?=^(?:Input|Output|Explanation|Note)\s*\r?\n|$)",
-        text, re.DOTALL | re.IGNORECASE | re.MULTILINE
+        text,
+        re.DOTALL | re.IGNORECASE | re.MULTILINE,
     )
     if m:
         return m.group(1).strip()

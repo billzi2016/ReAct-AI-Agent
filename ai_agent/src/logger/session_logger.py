@@ -21,7 +21,9 @@ class SessionLogger:
     每个阶段结束后自动落盘（增量写入），save() 补写最终结果
     """
 
-    def __init__(self, problem: Problem, provider_config: ProviderConfig, log_dir: str = "logs"):
+    def __init__(
+        self, problem: Problem, provider_config: ProviderConfig, log_dir: str = "logs"
+    ):
         self.session_id = str(uuid.uuid4())
         self.created_at = datetime.now(timezone.utc).isoformat()
         self.log_dir = log_dir

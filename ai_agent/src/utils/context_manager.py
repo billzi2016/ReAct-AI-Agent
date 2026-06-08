@@ -79,7 +79,9 @@ def trim_messages(
     return trimmed
 
 
-def describe_tokens(messages: list[dict], context_window: int, max_output_tokens: int) -> str:
+def describe_tokens(
+    messages: list[dict], context_window: int, max_output_tokens: int
+) -> str:
     """返回当前 token 使用情况的描述字符串，用于日志"""
     used = count_messages_tokens(messages)
     budget = context_window - max_output_tokens

@@ -13,37 +13,42 @@ from dotenv import load_dotenv
 # 配置数据类定义
 # ────────────────────────────────────────────
 
+
 @dataclass
 class ProviderConfig:
     """LLM Provider 相关配置"""
-    type: str           # 供应商类型：ollama | openai | openrouter | custom
-    model: str          # 模型名称，如 gpt-oss:120b
-    base_url: str       # API 基础地址
-    api_key: str        # API 密钥（Ollama 本地可留空）
-    temperature: float   # 生成温度，越低越稳定
-    max_tokens: int      # 单次最大输出 token 数
+
+    type: str  # 供应商类型：ollama | openai | openrouter | custom
+    model: str  # 模型名称，如 gpt-oss:120b
+    base_url: str  # API 基础地址
+    api_key: str  # API 密钥（Ollama 本地可留空）
+    temperature: float  # 生成温度，越低越稳定
+    max_tokens: int  # 单次最大输出 token 数
     context_window: int  # 模型上下文窗口总大小（token 数）
 
 
 @dataclass
 class AgentConfig:
     """ReAct Agent 行为配置"""
+
     max_iterations: int  # 最大迭代轮次，超过则放弃
-    sandbox_timeout: int # 沙盒代码执行超时秒数
-    log_dir: str         # 日志输出目录
-    max_output: int      # 每次 LLM 调用最大输出 token（同时作为 trim 预算）
+    sandbox_timeout: int  # 沙盒代码执行超时秒数
+    log_dir: str  # 日志输出目录
+    max_output: int  # 每次 LLM 调用最大输出 token（同时作为 trim 预算）
 
 
 @dataclass
 class ProblemConfig:
     """题目选择配置"""
-    source: str             # 题目来源：leetcode | codeforces
+
+    source: str  # 题目来源：leetcode | codeforces
     problem_ids: list[str]  # 题目 ID 列表
 
 
 @dataclass
 class AppConfig:
     """应用全局配置（组合所有子配置）"""
+
     provider: ProviderConfig
     agent: AgentConfig
     problem: ProblemConfig
@@ -52,6 +57,7 @@ class AppConfig:
 # ────────────────────────────────────────────
 # 配置读取函数
 # ────────────────────────────────────────────
+
 
 def load_config(env_path: str = None) -> AppConfig:
     """

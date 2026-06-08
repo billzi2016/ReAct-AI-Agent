@@ -8,7 +8,9 @@ import sys
 import os
 import unittest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.insert(
+    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+)
 
 from src.utils.context_manager import count_tokens, count_messages_tokens, trim_messages
 from src.agent.output_parser import ReActOutputParser
@@ -19,6 +21,7 @@ from src.sandbox.models import ExecutionResult
 # ─────────────────────────────────────────────────────────
 # context_manager
 # ─────────────────────────────────────────────────────────
+
 
 class TestCountTokens(unittest.TestCase):
 
@@ -43,11 +46,16 @@ class TestTrimMessages(unittest.TestCase):
         """生成 2 + n_iterations*2 条消息（system + user + n轮 assistant/user 对）"""
         msgs = [
             {"role": "system", "content": "You are an expert."},
-            {"role": "user",   "content": "Solve this problem: " + "x" * 500},
+            {"role": "user", "content": "Solve this problem: " + "x" * 500},
         ]
         for i in range(n_iterations):
-            msgs.append({"role": "assistant", "content": f"Thought: iter {i}\n```python\npass\n```"})
-            msgs.append({"role": "user",      "content": f"Observation {i}: 1/3 passed"})
+            msgs.append(
+                {
+                    "role": "assistant",
+                    "content": f"Thought: iter {i}\n```python\npass\n```",
+                }
+            )
+            msgs.append({"role": "user", "content": f"Observation {i}: 1/3 passed"})
         return msgs
 
     def test_no_trim_when_within_budget(self):
@@ -86,6 +94,7 @@ class TestTrimMessages(unittest.TestCase):
 # ─────────────────────────────────────────────────────────
 # output_parser
 # ─────────────────────────────────────────────────────────
+
 
 class TestReActOutputParser(unittest.TestCase):
 
@@ -149,9 +158,15 @@ class TestReActOutputParser(unittest.TestCase):
 # observation 格式化 & 行号
 # ─────────────────────────────────────────────────────────
 
+
 def _make_result(stdout="", stderr="", exit_code=0, timed_out=False) -> ExecutionResult:
-    return ExecutionResult(stdout=stdout, stderr=stderr,
-                           exit_code=exit_code, timed_out=timed_out, execution_ms=100)
+    return ExecutionResult(
+        stdout=stdout,
+        stderr=stderr,
+        exit_code=exit_code,
+        timed_out=timed_out,
+        execution_ms=100,
+    )
 
 
 class TestFormatObservation(unittest.TestCase):

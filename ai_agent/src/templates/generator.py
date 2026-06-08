@@ -59,7 +59,7 @@ class TemplateGenerator:
 
         return [
             {"role": "system", "content": PHASE1_SYSTEM},
-            {"role": "user",   "content": user_content},
+            {"role": "user", "content": user_content},
         ]
 
 
