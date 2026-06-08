@@ -95,6 +95,12 @@ python manage.py runserver 8080
 
 访问 [http://127.0.0.1:8080](http://127.0.0.1:8080)
 
+停止服务：
+
+```bash
+lsof -ti :8080 | xargs kill -9
+```
+
 ---
 
 ## API 接口

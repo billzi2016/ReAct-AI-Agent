@@ -56,8 +56,8 @@ def get_problems(request):
     if lc_path.exists():
         with open(lc_path, encoding="utf-8") as f:
             raw = json.load(f)
-        for p in raw.get("problems", []):
-            diff = (p.get("difficulty") or "").capitalize()
+        for p in raw.get("questions", raw.get("problems", [])):
+            diff = (p.get("difficulty") or "").strip().capitalize()
             if diff not in ("Medium", "Hard"):
                 continue
             pid = str(p.get("frontend_id") or p.get("id", ""))
