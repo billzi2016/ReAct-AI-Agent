@@ -406,5 +406,5 @@ ReAct-AI-Agent/
 
 题库文件已随仓库分发，克隆后即可直接使用：
 
-- **LeetCode**：来自 [neenza/leetcode-problems](https://github.com/neenza/leetcode-problems)，含 2913 题（题目描述、代码模板、示例）
+- **题目 JSON**：`leetcode_problems.json`，来源 [neenza/leetcode-problems](https://github.com/neenza/leetcode-problems)，含 2913 题（题目描述、代码模板、示例）
 - **Codeforces**：来自 [open-r1/codeforces](https://huggingface.co/datasets/open-r1/codeforces)（HuggingFace），完整数据集含 10k+ 题，本项目使用其中 1738 题的子集（仅题面描述，不含测试用例数据）
