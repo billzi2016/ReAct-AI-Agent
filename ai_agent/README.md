@@ -49,9 +49,9 @@ PROBLEM_IDS=1,2,3
 docker build -f Dockerfile.sandbox -t react-agent-sandbox:latest .
 ```
 
-### 4. 下载题库（已随仓库附带，无需手动下载）
+### 4. 下载题库
 
-题库 JSON 已包含在仓库中，克隆后直接可用。如需重新获取原始数据：
+LeetCode 题库 JSON 不随仓库提供，请大家自行下载后放到 `problems/` 目录。
 
 **LeetCode**（~19MB）：
 ```bash
@@ -406,5 +406,22 @@ ReAct-AI-Agent/
 
 题库文件已随仓库分发，克隆后即可直接使用：
 
-- **题目 JSON**：`leetcode_problems.json`，来源 [neenza/leetcode-problems](https://github.com/neenza/leetcode-problems)，含 2913 题（题目描述、代码模板、示例）
+- **题目 JSON**：`leetcode_problems.json`，来源 [neenza/leetcode-problems](https://github.com/neenza/leetcode-problems)，请大家自行下载 `merged_problems.json` 并保存为 `problems/leetcode_problems.json`。
 - **Codeforces**：来自 [open-r1/codeforces](https://huggingface.co/datasets/open-r1/codeforces)（HuggingFace），完整数据集含 10k+ 题，本项目使用其中 1738 题的子集（仅题面描述，不含测试用例数据）
+
+Each problem JSON file contains the following fields:
+
+- `title`: The name of the problem (e.g., "Container With Most Water").
+- `problem_id`: The internal problem ID (string).
+- `frontend_id`: The LeetCode frontend ID (string).
+- `difficulty`: The difficulty level (Easy, Medium, or Hard).
+- `problem_slug`: The URL-friendly name (e.g., container-with-most-water).
+- `topics`: Array of topic tags (e.g., Array, Two Pointers).
+- `description`: The full problem statement, usually in Markdown format.
+- `examples`: Array of example objects, each with `example_num`, `example_text`, and `images`.
+- `constraints`: Array of constraints or limits for the problem.
+- `follow_ups`: Array of follow-up questions (if any).
+- `hints`: Array of hints for solving the problem.
+- `code_snippets`: Object containing starter code for various languages (e.g., python, cpp, java, etc.).
+- `solutions`: HTML string containing editorial content for some problems.
+- Some fields (like `solutions`, `images`, `follow_ups`) may be missing for certain problems.

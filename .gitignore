@@ -42,3 +42,7 @@ htmlcov/
 staticfiles/
 media/
 ai_agent/.env
+
+# Local LeetCode problem data
+ai_agent/problems/leetcode_problems.json
+ai_agent/problems/merged_problems.json
